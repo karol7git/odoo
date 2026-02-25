@@ -1,0 +1,51 @@
+services:
+  odoo-db:
+    image: postgres:15
+    container_name: odoo-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      POSTGRES_USER: ${POSTGRES_USER:-odoo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-odoo_secret}
+    volumes:
+      - odoo-db-data:/var/lib/postgresql/data
+    ports:
+      - "${DB_PORT:-5433}:5432"
+
+  odoo:
+    image: odoo:17.0
+    container_name: odoo
+    restart: unless-stopped
+    depends_on:
+      - odoo-db
+    environment:
+      HOST: odoo-db
+      PORT: 5432
+      USER: ${POSTGRES_USER:-odoo}
+      PASSWORD: ${POSTGRES_PASSWORD:-odoo_secret}
+    ports:
+      - "${ODOO_PORT:-8069}:8069"
+    volumes:
+      - odoo-data:/var/lib/odoo
+      - odoo-addons:/mnt/extra-addons
+      - ./config:/etc/odoo
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: odoo-pgadmin
+    restart: unless-stopped
+    depends_on:
+      - odoo-db
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@odoo.local}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+
+volumes:
+  odoo-db-data:
+  odoo-data:
+  odoo-addons:
+  pgadmin-data:
